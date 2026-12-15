@@ -1,0 +1,11 @@
+node_modules/
+dist/
+frames/
+.DS_Store
+*.log
+.env*
+inputs/*
+!inputs/day.jpg
+!inputs/night.jpg
+!inputs/cover.jpg
+!inputs/orbits.json.gz

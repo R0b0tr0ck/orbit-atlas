@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#060a14" />
+    <link rel="icon" href="data:," />
+    <!-- PREVIEW_METADATA -->
+    <title>Orbit Atlas • Satellite explorer</title>
+    <style>
+      /*CSS*/
+    </style>
+  </head>
+  <body>
+    <main id="app" aria-label="Orbit Atlas satellite explorer">
+      <div id="world">
+        <canvas id="stars" aria-hidden="true"></canvas>
+        <div id="aura"></div>
+        <canvas
+          id="scene"
+          aria-label="Interactive Cesium globe. Drag to rotate and scroll to zoom. Arrow keys rotate the globe."
+          tabindex="0"
+        ></canvas>
+        <canvas id="marks" aria-hidden="true"></canvas>
+      </div>
+      <div class="shade"></div>
+      <header class="chrome">
+        <div class="brand">
+          <svg viewBox="0 0 40 40" class="logo" fill="none">
+            <circle cx="20" cy="20" r="12.4" stroke="#dcf4ff" stroke-width="2" />
+            <ellipse
+              cx="20"
+              cy="20"
+              rx="21"
+              ry="6.7"
+              transform="rotate(-39 20 20)"
+              stroke="#66ebeb"
+              stroke-width="1.75"
+            />
+            <circle cx="33" cy="9.5" r="3.3" fill="#64f3e6" stroke="#05101b" stroke-width="1.4" />
+          </svg>
+          <h1>Orbit <span>Atlas</span></h1>
+        </div>
+        <div class="searchbox" id="searchbox">
+          <div id="searchbar">
+            {i:search}<input
+              type="search"
+              id="search"
+              placeholder="Find a satellite or NORAD ID"
+              aria-label="Search full catalog by name or NORAD ID"
+              autocomplete="off"
+              spellcheck="false"
+              aria-controls="results"
+              aria-expanded="false"
+            /><kbd>/</kbd>
+          </div>
+          <div class="glass" id="results" hidden></div>
+        </div>
+        <div class="toptools">
+          <button class="icon mobile" id="openSearch" aria-label="Search catalog">{i:search}</button>
+          <button id="feedbackButton" class="flat" aria-label="Give feedback" title="Give feedback">
+            {i:message-square}<span>Feedback</span>
+          </button>
+          <button class="flat" id="tour" aria-label="Play tour" title="Play tour">
+            {i:circle-play}<span>Play tour</span>
+          </button>
+          <button
+            id="about"
+            class="icon"
+            aria-label="About the data and controls"
+            title="Data and controls"
+          >
+            {i:info}
+          </button>
+          <button id="full" class="icon" aria-label="Enter full screen" title="Full screen">
+            {i:maximize}
+          </button>
+        </div>
+      </header>
+      <button class="glass chrome floater" id="catalogButton" hidden>
+        {i:layers} <span>Catalog</span>
+      </button>
+      <aside class="glass chrome" id="catalog">
+        <div class="panelhead">
+          <h2>{i:layers} Catalog</h2>
+          <button id="collapse" class="icon" aria-label="Collapse catalog">{i:panel-left}</button>
+        </div>
+        <div class="count">
+          <strong id="total">—</strong><span id="countlabel">objects shown</span>
+        </div>
+        <div id="layerlist"></div>
+        <div class="filterhead"><label for="family">Constellation or group</label></div>
+        <div class="select">
+          {i:orbit}<select id="family">
+            <option value="">All groups</option></select
+          >{i:chevron-down}
+        </div>
+        <div class="filterhead"><span>Orbit class</span><button id="showall">Reset</button></div>
+        <div id="regimes"></div>
+        <div id="legend"></div>
+        <div id="catalogFoot">
+          <span id="sourceDate"></span
+          ><button id="dataInfo" title="Catalog coverage and sources" aria-label="Catalog sources">
+            {i:info}
+          </button>
+        </div>
+      </aside>
+      <button class="glass chrome floater" id="brief" hidden>
+        {i:satellite}<span></span>{i:chevron-right}
+      </button>
+      <aside class="glass chrome" id="inspect" hidden>
+        <div class="panelhead">
+          <span class="eyebrow"><i class="statusdot"></i> Selected object</span
+          ><button class="icon" id="closeObject" aria-label="Deselect object">{i:x}</button>
+        </div>
+        <h2 id="objectTitle"></h2>
+        <div id="objectType"></div>
+        <div class="pairs">
+          <div><span>Altitude</span><b id="alt"></b></div>
+          <div><span>Speed</span><b id="speed"></b></div>
+          <div><span>Inclination</span><b id="incl"></b></div>
+          <div><span>Period</span><b id="period"></b></div>
+        </div>
+        <div class="location">{i:map-pin}<span id="location"></span></div>
+        <div class="objectActions">
+          <button class="action primary" id="follow">{i:crosshair} Follow</button
+          ><button class="action" id="focus">{i:focus} Locate</button>
+        </div>
+        <div class="displayrow">
+          <button data-overlay="orbit" aria-pressed="true"><i></i>Orbit</button
+          ><button data-overlay="ground" aria-pressed="true"><i></i>Ground track</button>
+        </div>
+        <button id="showCone" aria-pressed="false">
+          {i:scan-eye} Simulated sensor <i class="switch"></i>
+        </button>
+        <div id="coneTools" hidden>
+          <label for="angle">Half-angle <b id="degrees">45°</b></label
+          ><input id="angle" type="range" min="2" max="89" value="45" />
+          <div id="conetext"></div>
+        </div>
+        <details id="details">
+          <summary>Orbital record</summary>
+          <dl id="record"></dl>
+        </details>
+      </aside>
+      <section id="mapActions" class="chrome">
+        <div class="glass group">
+          <button id="home" aria-label="Reset camera" title="Reset camera (H)">{i:house}</button
+          ><button id="plus" aria-label="Zoom in" title="Zoom in">{i:plus}</button
+          ><button id="minus" aria-label="Zoom out" title="Zoom out">{i:minus}</button>
+        </div>
+      </section>
+      <div id="frame" class="glass chrome group">
+        <button id="earth" aria-pressed="true" title="Keep the camera fixed to the rotating Earth">
+          {i:earth} Earth-fixed</button
+        ><button id="space" aria-pressed="false" title="Watch Earth turn beneath the orbits">
+          {i:orbit} Space-fixed
+        </button>
+      </div>
+      <div id="empty" class="glass" hidden>
+        <strong>No matching objects</strong><button id="clearEmpty">Reset filters</button>
+      </div>
+      <section id="transport" class="glass chrome" aria-label="Simulation clock">
+        <div class="moment">
+          <strong id="clock">00:00:00 <small>UTC</small></strong>
+          <div id="day"></div>
+        </div>
+        <div class="timebuttons">
+          <button
+            id="direction"
+            class="icon"
+            aria-pressed="false"
+            aria-label="Reverse playback"
+            title="Reverse time"
+          >
+            {i:chevrons-left}
+          </button>
+          <button id="play" aria-label="Pause simulation">{i:pause}</button>
+          <div class="rate">
+            <select aria-label="Playback speed" id="rate">
+              <option value="1">1×</option>
+              <option value="10">10×</option>
+              <option value="60">60×</option>
+              <option value="100">100×</option>
+              <option value="1000">1,000×</option>
+              <option value="3600">3,600×</option></select
+            >{i:chevron-down}
+          </div>
+        </div>
+        <div id="rail">
+          <input
+            type="range"
+            id="scrub"
+            min="0"
+            max="86400"
+            step="1"
+            value="43200"
+            aria-label="Time in the selected 24 hours"
+          />
+          <div id="ticks"></div>
+        </div>
+        <button class="action" id="now" title="Current UTC, using saved orbital elements">
+          {i:clock-3} Now
+        </button>
+      </section>
+      <div id="source">
+        <div id="credits"></div>
+        <span>USSPACECOM via Space-Track.org · CelesTrak · IAU CPS SatChecker</span>
+      </div>
+      <div id="hover" hidden></div>
+      <div id="toast" role="status" hidden></div>
+      <div id="tourBlock" hidden>
+        <div id="chapter">
+          <span id="segment"></span>
+          <h2 id="tourTitle"></h2>
+          <p id="caption"></p>
+        </div>
+        <div id="tourActions">
+          <button id="tourPause" class="icon" aria-label="Pause tour">{i:pause}</button
+          ><button id="exitTour">{i:x} End tour</button>
+        </div>
+        <div id="progress"></div>
+      </div>
+      <div id="startup" role="status">{i:orbit}<span>Preparing the orbital catalog…</span></div>
+    </main>
+    <dialog id="feedback" aria-labelledby="feedbackTitle">
+      <div class="panelhead">
+        <h2 id="feedbackTitle">Share feedback</h2>
+        <form method="dialog"><button class="icon" aria-label="Close feedback">{i:x}</button></form>
+      </div>
+      <p>Which view helped you understand something new? What would you change or add?</p>
+      <p>
+        GitHub feedback is public and requires sign-in. If you came from a social post, you can also
+        leave a comment there.
+      </p>
+      <div class="feedbackLinks">
+        <a href="REPO_URL/issues/new?template=feedback.yml" target="_blank" rel="noopener noreferrer"
+          >Open feedback form {i:arrow-up-right}</a
+        >
+        <a href="REPO_URL/issues" target="_blank" rel="noopener noreferrer">Read feedback</a>
+        <a href="REPO_URL" target="_blank" rel="noopener noreferrer">Source code</a>
+      </div>
+    </dialog>
+    <dialog id="info">
+      <div class="panelhead">
+        <h2>About Orbit Atlas</h2>
+        <button class="icon" id="dismiss" aria-label="Close dialog">{i:x}</button>
+      </div>
+      <p>
+        <a href="REPO_URL" target="_blank" rel="noopener noreferrer">Explore the source code</a> or
+        <a href="REPO_URL/issues/new?template=feedback.yml" target="_blank" rel="noopener noreferrer"
+          >give feedback on GitHub</a
+        >.
+      </p>
+      <p id="coverage"></p>
+      <p id="freshness"></p>
+      <h3>How to explore</h3>
+      <p>
+        Drag to orbit and scroll or pinch to zoom. Click a point to select it. A search covers the
+        entire catalog and reveals a match even if its layer is off. Press <kbd>/</kbd> to search,
+        <kbd>Space</kbd> to pause, <kbd>H</kbd> to reset the camera and <kbd>Esc</kbd> to dismiss.
+      </p>
+      <h3>Reading the globe</h3>
+      <p>
+        Points have exaggerated sizes at true orbital distances. The solid arc shows one orbit in
+        space centered on the clock time. The dotted line traces the point directly below the object
+        on the rotating Earth. Space-fixed mode holds a direction relative to the orbit frame. Follow
+        keeps the selected object in view.
+      </p>
+      <p>
+        LEO has apogee below 2,000 km. GEO includes near-circular geosynchronous orbits. MEO includes
+        the other orbits with apogee under 35,786 km and eccentricity below 0.25. High or eccentric
+        orbits fall under Other. Families are identified from names and include representative mission
+        groups. The active layer includes reserves and standby spacecraft. A GPS match does not
+        establish that the satellite is currently providing service.
+      </p>
+      <p>
+        The optional sensor points toward Earth's center. Its adjustable cone intersects the WGS84
+        ellipsoid and stops at the horizon. The width estimates the average of two perpendicular
+        surface spans using a mean Earth radius. It models geometry only. Actual sensor pointing,
+        clouds, buildings and terrain are unknown.
+      </p>
+      <h3>Sources &amp; credits</h3>
+      <p>
+        Basic orbital data courtesy of USSPACECOM via
+        <a href="https://www.space-track.org/documentation" target="_blank" rel="noopener"
+          >Space-Track.org</a
+        >, assembled using
+        <a href="https://celestrak.org/NORAD/elements/" target="_blank" rel="noopener"
+          >CelesTrak GP and SATCAT</a
+        >,
+        <a
+          href="https://satchecker.readthedocs.io/en/latest/tools_data_access.html"
+          target="_blank"
+          rel="noopener"
+          >IAU CPS SatChecker</a
+        >
+        and supplementary Space-Track records from
+        <a href="https://aboveus.space/en/api/" target="_blank" rel="noopener">Above Us</a>. Dates are
+        UTC. Predictions are for visualization only.
+      </p>
+      <p>
+        Earth imagery from
+        <a
+          href="https://science.nasa.gov/earth/earth-observatory/collections/blue-marble/"
+          target="_blank"
+          rel="noopener"
+          >NASA Blue Marble</a
+        >
+        and night lights via
+        <a
+          href="https://app.unpkg.com/three-globe@2.19.1/files/example/img"
+          target="_blank"
+          rel="noopener"
+          >three-globe</a
+        >. Simulated lighting and background stars. Rendered with CesiumJS and satellite.js.
+      </p>
+      <details>
+        <summary>Open-source notices</summary>
+        <pre>/*LICENSES*/</pre>
+      </details>
+    </dialog>
+    <script>
+      window.CESIUM_BASE_URL = './';
+    </script>
+    <script>
+      /*ENGINE*/
+    </script>
+    <script>
+      window.ATLAS=/*DATA*/;
+    </script>
+    <script>
+      /*APP*/
+    </script>
+  </body>
+</html>

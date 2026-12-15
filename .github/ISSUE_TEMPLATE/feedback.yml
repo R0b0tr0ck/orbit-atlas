@@ -1,0 +1,30 @@
+name: Orbit Atlas feedback
+description: Tell us about a discovery, a feature idea or something that broke.
+body:
+  - type: markdown
+    attributes:
+      value: "Thanks for exploring Orbit Atlas. Your report will be public. Leave out personal details and confidential information."
+  - type: dropdown
+    id: category
+    attributes:
+      label: What would you like to share?
+      options:
+        - Something I learned
+        - A feature or data layer I would like to see
+        - Something that was hard to understand
+        - A display or interaction problem
+    validations:
+      required: true
+  - type: textarea
+    id: comment
+    attributes:
+      label: What did you notice?
+      description: Which view were you exploring? What would you change or add?
+      placeholder: I switched from Starlink to GPS and wondered…
+    validations:
+      required: true
+  - type: input
+    id: context
+    attributes:
+      label: Optional context
+      description: A satellite name, simulation time, or browser and device can help reproduce a problem.
