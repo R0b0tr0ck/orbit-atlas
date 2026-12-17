@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sky View · Orbit Atlas</title>
+<meta name="theme-color" content="#081222">
+<meta name="description" content="Follow the ISS across a New York dawn, then point your phone at your own sky to explore predicted satellite positions.">
+<meta property="og:title" content="Sky View · Orbit Atlas"><meta property="og:description" content="Which satellites are above you? Try the ISS replay or take your phone outside.">
+<meta property="og:url" content="{{URL}}"><meta property="og:image" content="{{URL}}preview.jpg">
+<meta property="og:image:alt" content="The path of the ISS above an illustrated New York skyline"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./apple.png">
+<link rel="stylesheet" href="./style.css">
+<script defer src="./app.js"></script>
+</head>
+<body>
+<div id="app">
+<header>
+ <div class="brand"><img src="mark.svg" width="38" height="38" alt=""><div><small>ORBIT ATLAS</small><h1>Sky View</h1></div></div>
+ <div class="switch"><button id="replay" aria-pressed="true">Replay</button><button id="live" aria-pressed="false">My sky</button></div>
+ <div class="tools"><button id="install" title="Install Sky View" aria-label="Install Sky View">{{download}}<span>Install app</span></button><button data-dialog="help" aria-label="About Sky View">{{info}}</button></div>
+</header>
+<main>
+ <section class="viewer">
+  <div class="context">
+   <button id="place">{{map-pin}}<span id="siteName">New York City</span>{{chevron-down}}</button>
+   <div class="clock"><span id="date"></span><strong id="clock"></strong> <span id="zone">EST</span></div>
+  </div>
+  <div class="stage">
+   <video id="video" muted playsinline hidden></video>
+   <canvas id="sky" tabindex="0" aria-label="Satellite sky. Drag or use the arrow keys to look around. Choose a satellite from the list or tap a dot."></canvas>
+   <div id="aim"><strong id="heading"></strong><span id="guide"></span></div>
+   <button id="center" title="Center selected satellite" aria-label="Center selected satellite">{{locate-fixed}}</button>
+   <div id="notice" role="status" hidden></div>
+  </div>
+  <div id="playback" class="controls">
+   <button class="primary round" id="play" aria-label="Play replay">{{play}}</button>
+   <button id="restart" aria-label="Restart pass">{{rotate-ccw}}</button>
+   <div class="timeline"><input id="time" type="range" min="0" max="180" value="90" step=".1" aria-label="Replay time">
+    <div><span>06:04:30</span><span>06:07:30</span></div></div>
+   <button id="rate" title="Change replay speed">10×</button>
+  </div>
+  <div id="sensors" class="controls" hidden>
+   <button id="motion" aria-pressed="false">{{smartphone}}<span>Point phone</span></button>
+   <button id="camera" aria-pressed="false">{{camera}}Camera</button>
+   <button data-dialog="align" aria-label="Adjust compass and camera">{{sliders-horizontal}}</button>
+  </div>
+ </section>
+ <aside>
+  <section class="target">
+   <div class="meta"><span id="catalog"></span><span id="sun">{{sun}}<span id="lit"></span></span></div>
+   <h2 id="name"></h2>
+   <div class="stats">
+    <div>Azimuth<strong id="az"></strong></div><div>Elevation<strong id="el"></strong></div><div>Range<strong id="km"></strong></div>
+   </div>
+   <div class="actions"><button id="follow" class="primary" aria-pressed="true">{{locate-fixed}}<span>Following</span></button>
+    <button id="browse" data-dialog="catalogue">{{list}}<span>Satellites</span><span id="total"></span></button></div>
+  </section>
+  <section class="list"><div class="sub"><h3 id="listTitle">In this replay</h3><span>Elevation</span></div><div id="nearby"></div></section>
+  <footer><button data-dialog="help" id="status">17 Dec 2026 · Modeled pass</button><a href="https://github.com/R0b0tr0ck/orbit-atlas/issues/new?template=feedback.yml" target="_blank" rel="noopener">Feedback {{arrow-up-right}}</a></footer>
+ </aside>
+</main>
+</div>
+<dialog id="where" aria-labelledby="whereTitle">
+<h2 id="whereTitle">Where are you looking up?</h2><p>Choose a spot for current predictions. Your coordinates stay on this device for this session.</p>
+<button id="gps" class="primary wide">{{navigation}}Use my location</button>
+<p id="gpsStatus" role="status"></p>
+<label for="city">Or choose a city</label>
+<select id="city"><option value="">Select a city…</option></select>
+<form id="manual">
+ <div class="pair"><label>Latitude<input id="lat" type="number" inputmode="text" step="any" min="-90" max="90" required placeholder="40.71"></label><label>Longitude<input id="lon" type="number" inputmode="text" step="any" min="-180" max="180" required placeholder="-74.01"></label></div>
+ <button type="submit" class="wide">{{compass}}Explore this sky</button>
+</form>
+</dialog>
+<dialog id="catalogue" aria-labelledby="browseTitle">
+<h2 id="browseTitle">Satellites</h2>
+<input id="search" type="search" placeholder="Name or NORAD number" aria-label="Search satellites" autocomplete="off">
+<p id="results"></p>
+<div id="entries"></div>
+<button class="wide" id="more">Show more</button>
+</dialog>
+<dialog id="getApp" aria-labelledby="installTitle">
+<h2 id="installTitle">Install Sky View</h2>
+<img id="qr" src="./qr.svg" alt="Scan to open Sky View on your phone" width="164" height="164">
+<p class="middle"><a href="{{URL}}">r0b0tr0ck.github.io/orbit-atlas/sky/</a></p>
+<button id="prompt" class="primary wide" hidden>{{download}}Install on this device</button>
+<h3>iPhone or iPad</h3><p>Open this page in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App if offered, then tap Add.</p>
+<h3>Android</h3><p>In Chrome, open the ⋮ menu and choose Add to Home screen or Install app.</p>
+<p>The replay works offline after the app finishes caching. My sky uses the saved catalog when offline.</p>
+</dialog>
+<dialog id="align" aria-labelledby="alignTitle">
+<h2 id="alignTitle">Align your view</h2>
+<p>Stand away from metal and move your phone in a figure eight. Point the rear camera at a landmark with a known bearing. Adjust until the heading matches.</p>
+<p id="calHeading"></p><label>Heading offset <output id="offsetValue"></output><input type="range" id="offset" min="-180" max="180" value="0" step="1"></label>
+<label>Horizontal field of view <output id="fovValue"></output><input type="range" id="fov" min="25" max="100" value="59"></label>
+<p id="magnetic"></p><p>Compass accuracy and camera zoom vary by device. Check alignment again if you rotate the phone.</p>
+<button id="resetAlign" class="wide">Reset adjustments</button>
+</dialog>
+<dialog id="help" aria-labelledby="aboutTitle">
+<h2 id="aboutTitle">Reading the sky</h2>
+<p id="source"></p><h3>Try the ISS pass</h3>
+<p>Choose Replay and restart the clock. Watch the station leave Earth's shadow around 06:05:14 EST. Drag to pan, tap a dot to select it, or use Follow to stay centered.</p>
+<p>The gold line shows the last 90 seconds of travel. Dashes predict the next 90. Hollow dots are in shadow. Stars and the skyline are illustrative.</p>
+<h3>Try your own sky</h3>
+<p>Choose My sky, set your location, then tap Point phone. Hold the phone upright, aim the back toward the sky and turn slowly. Scan sky picks the nearest predicted direction. Tap a satellite to pin it. Camera adds an optional local preview.</p>
+<p>Azimuth runs clockwise from true north. Elevation is the angle above a level horizon. Range is the distance from you to the satellite.</p>
+<p>Sunlight on a satellite does not guarantee you can see it. Daylight, brightness, clouds, buildings, old orbital data and compass errors all matter. This app predicts directions and doesn't identify objects from camera images.</p>
+<p>Location, motion and video stay on your device. No audio or video is recorded.</p>
+<p><a href="../">Explore the globe</a> · <a href="https://github.com/R0b0tr0ck/orbit-atlas/tree/main/sky">GitHub</a> · <a href="https://celestrak.org/NORAD/elements/">CelesTrak</a> · <a href="licenses.txt">Credits</a></p>
+</dialog>
+<template id="close"><button class="close" aria-label="Close">{{x}}</button></template>
+<template id="icons">{{play}}{{pause}}{{sun}}{{moon}}{{locate-fixed}}{{scan-line}}</template>
+<noscript>Enable JavaScript to explore this satellite pass.</noscript>
+</body></html>

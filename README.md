@@ -8,6 +8,10 @@ Explore 19,801 satellites and another 12,644 orbital objects in a CesiumJS globe
 
 The app runs SGP4 in your browser using a saved December 2026 catalog. Its positions are estimates. The initial view shows the ISS above North America at 18:19 UTC on 14 December so the opening shot is repeatable. The sensor is hypothetical.
 
+## Sky View for phones
+
+[Open Sky View](https://r0b0tr0ck.github.io/orbit-atlas/sky/) to replay an ISS pass and explore the sky above your own location. The installable web app has optional compass and camera modes. [How it works and how to run it](sky/README.md).
+
 ## Try it
 
 Open the globe in a current browser with WebGL 2 enabled. No account is required to explore. To run offline, use the single-file build described below.

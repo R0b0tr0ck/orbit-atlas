@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sky View · Orbit Atlas</title>
+<meta name="theme-color" content="#081222">
+<meta name="description" content="Follow the ISS across a New York dawn, then point your phone at your own sky to explore predicted satellite positions.">
+<meta property="og:title" content="Sky View · Orbit Atlas"><meta property="og:description" content="Which satellites are above you? Try the ISS replay or take your phone outside.">
+<meta property="og:url" content="https://r0b0tr0ck.github.io/orbit-atlas/sky/"><meta property="og:image" content="https://r0b0tr0ck.github.io/orbit-atlas/sky/preview.jpg">
+<meta property="og:image:alt" content="The path of the ISS above an illustrated New York skyline"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./apple.png">
+<link rel="stylesheet" href="./style.css">
+<script defer src="./app.js"></script>
+</head>
+<body>
+<div id="app">
+<header>
+ <div class="brand"><img src="mark.svg" width="38" height="38" alt=""><div><small>ORBIT ATLAS</small><h1>Sky View</h1></div></div>
+ <div class="switch"><button id="replay" aria-pressed="true">Replay</button><button id="live" aria-pressed="false">My sky</button></div>
+ <div class="tools"><button id="install" title="Install Sky View" aria-label="Install Sky View"><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-download"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg>
+<span>Install app</span></button><button data-dialog="help" aria-label="About Sky View"><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-info"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="M12 16v-4" />
+  <path d="M12 8h.01" />
+</svg>
+</button></div>
+</header>
+<main>
+ <section class="viewer">
+  <div class="context">
+   <button id="place"><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-map-pin"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+  <circle cx="12" cy="10" r="3" />
+</svg>
+<span id="siteName">New York City</span><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-chevron-down"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m6 9 6 6 6-6" />
+</svg>
+</button>
+   <div class="clock"><span id="date"></span><strong id="clock"></strong> <span id="zone">EST</span></div>
+  </div>
+  <div class="stage">
+   <video id="video" muted playsinline hidden></video>
+   <canvas id="sky" tabindex="0" aria-label="Satellite sky. Drag or use the arrow keys to look around. Choose a satellite from the list or tap a dot."></canvas>
+   <div id="aim"><strong id="heading"></strong><span id="guide"></span></div>
+   <button id="center" title="Center selected satellite" aria-label="Center selected satellite"><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-locate-fixed"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <line x1="2" x2="5" y1="12" y2="12" />
+  <line x1="19" x2="22" y1="12" y2="12" />
+  <line x1="12" x2="12" y1="2" y2="5" />
+  <line x1="12" x2="12" y1="19" y2="22" />
+  <circle cx="12" cy="12" r="7" />
+  <circle cx="12" cy="12" r="3" />
+</svg>
+</button>
+   <div id="notice" role="status" hidden></div>
+  </div>
+  <div id="playback" class="controls">
+   <button class="primary round" id="play" aria-label="Play replay"><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-play"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+</svg>
+</button>
+   <button id="restart" aria-label="Restart pass"><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-rotate-ccw"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+</svg>
+</button>
+   <div class="timeline"><input id="time" type="range" min="0" max="180" value="90" step=".1" aria-label="Replay time">
+    <div><span>06:04:30</span><span>06:07:30</span></div></div>
+   <button id="rate" title="Change replay speed">10×</button>
+  </div>
+  <div id="sensors" class="controls" hidden>
+   <button id="motion" aria-pressed="false"><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-smartphone"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect x="6" y="2" width="12" height="20" rx="2" ry="2" />
+  <path d="M12 18h.01" />
+</svg>
+<span>Point phone</span></button>
+   <button id="camera" aria-pressed="false"><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-camera"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" />
+  <circle cx="12" cy="13" r="3" />
+</svg>
+Camera</button>
+   <button data-dialog="align" aria-label="Adjust compass and camera"><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-sliders-horizontal"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M10 5H3" />
+  <path d="M12 19H3" />
+  <path d="M14 3v4" />
+  <path d="M16 17v4" />
+  <path d="M21 12h-9" />
+  <path d="M21 19h-5" />
+  <path d="M21 5h-7" />
+  <path d="M8 10v4" />
+  <path d="M8 12H3" />
+</svg>
+</button>
+  </div>
+ </section>
+ <aside>
+  <section class="target">
+   <div class="meta"><span id="catalog"></span><span id="sun"><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-sun"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="4" />
+  <path d="M12 2v2" />
+  <path d="M12 20v2" />
+  <path d="m4.93 4.93 1.41 1.41" />
+  <path d="m17.66 17.66 1.41 1.41" />
+  <path d="M2 12h2" />
+  <path d="M20 12h2" />
+  <path d="m6.34 17.66-1.41 1.41" />
+  <path d="m19.07 4.93-1.41 1.41" />
+</svg>
+<span id="lit"></span></span></div>
+   <h2 id="name"></h2>
+   <div class="stats">
+    <div>Azimuth<strong id="az"></strong></div><div>Elevation<strong id="el"></strong></div><div>Range<strong id="km"></strong></div>
+   </div>
+   <div class="actions"><button id="follow" class="primary" aria-pressed="true"><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-locate-fixed"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <line x1="2" x2="5" y1="12" y2="12" />
+  <line x1="19" x2="22" y1="12" y2="12" />
+  <line x1="12" x2="12" y1="2" y2="5" />
+  <line x1="12" x2="12" y1="19" y2="22" />
+  <circle cx="12" cy="12" r="7" />
+  <circle cx="12" cy="12" r="3" />
+</svg>
+<span>Following</span></button>
+    <button id="browse" data-dialog="catalogue"><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-list"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 5h.01" />
+  <path d="M3 12h.01" />
+  <path d="M3 19h.01" />
+  <path d="M8 5h13" />
+  <path d="M8 12h13" />
+  <path d="M8 19h13" />
+</svg>
+<span>Satellites</span><span id="total"></span></button></div>
+  </section>
+  <section class="list"><div class="sub"><h3 id="listTitle">In this replay</h3><span>Elevation</span></div><div id="nearby"></div></section>
+  <footer><button data-dialog="help" id="status">17 Dec 2026 · Modeled pass</button><a href="https://github.com/R0b0tr0ck/orbit-atlas/issues/new?template=feedback.yml" target="_blank" rel="noopener">Feedback <!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-arrow-up-right"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M7 7h10v10" />
+  <path d="M7 17 17 7" />
+</svg>
+</a></footer>
+ </aside>
+</main>
+</div>
+<dialog id="where" aria-labelledby="whereTitle">
+<h2 id="whereTitle">Where are you looking up?</h2><p>Choose a spot for current predictions. Your coordinates stay on this device for this session.</p>
+<button id="gps" class="primary wide"><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-navigation"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" />
+</svg>
+Use my location</button>
+<p id="gpsStatus" role="status"></p>
+<label for="city">Or choose a city</label>
+<select id="city"><option value="">Select a city…</option></select>
+<form id="manual">
+ <div class="pair"><label>Latitude<input id="lat" type="number" inputmode="text" step="any" min="-90" max="90" required placeholder="40.71"></label><label>Longitude<input id="lon" type="number" inputmode="text" step="any" min="-180" max="180" required placeholder="-74.01"></label></div>
+ <button type="submit" class="wide"><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-compass"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />
+</svg>
+Explore this sky</button>
+</form>
+</dialog>
+<dialog id="catalogue" aria-labelledby="browseTitle">
+<h2 id="browseTitle">Satellites</h2>
+<input id="search" type="search" placeholder="Name or NORAD number" aria-label="Search satellites" autocomplete="off">
+<p id="results"></p>
+<div id="entries"></div>
+<button class="wide" id="more">Show more</button>
+</dialog>
+<dialog id="getApp" aria-labelledby="installTitle">
+<h2 id="installTitle">Install Sky View</h2>
+<img id="qr" src="./qr.svg" alt="Scan to open Sky View on your phone" width="164" height="164">
+<p class="middle"><a href="https://r0b0tr0ck.github.io/orbit-atlas/sky/">r0b0tr0ck.github.io/orbit-atlas/sky/</a></p>
+<button id="prompt" class="primary wide" hidden><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-download"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg>
+Install on this device</button>
+<h3>iPhone or iPad</h3><p>Open this page in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App if offered, then tap Add.</p>
+<h3>Android</h3><p>In Chrome, open the ⋮ menu and choose Add to Home screen or Install app.</p>
+<p>The replay works offline after the app finishes caching. My sky uses the saved catalog when offline.</p>
+</dialog>
+<dialog id="align" aria-labelledby="alignTitle">
+<h2 id="alignTitle">Align your view</h2>
+<p>Stand away from metal and move your phone in a figure eight. Point the rear camera at a landmark with a known bearing. Adjust until the heading matches.</p>
+<p id="calHeading"></p><label>Heading offset <output id="offsetValue"></output><input type="range" id="offset" min="-180" max="180" value="0" step="1"></label>
+<label>Horizontal field of view <output id="fovValue"></output><input type="range" id="fov" min="25" max="100" value="59"></label>
+<p id="magnetic"></p><p>Compass accuracy and camera zoom vary by device. Check alignment again if you rotate the phone.</p>
+<button id="resetAlign" class="wide">Reset adjustments</button>
+</dialog>
+<dialog id="help" aria-labelledby="aboutTitle">
+<h2 id="aboutTitle">Reading the sky</h2>
+<p id="source"></p><h3>Try the ISS pass</h3>
+<p>Choose Replay and restart the clock. Watch the station leave Earth's shadow around 06:05:14 EST. Drag to pan, tap a dot to select it, or use Follow to stay centered.</p>
+<p>The gold line shows the last 90 seconds of travel. Dashes predict the next 90. Hollow dots are in shadow. Stars and the skyline are illustrative.</p>
+<h3>Try your own sky</h3>
+<p>Choose My sky, set your location, then tap Point phone. Hold the phone upright, aim the back toward the sky and turn slowly. Scan sky picks the nearest predicted direction. Tap a satellite to pin it. Camera adds an optional local preview.</p>
+<p>Azimuth runs clockwise from true north. Elevation is the angle above a level horizon. Range is the distance from you to the satellite.</p>
+<p>Sunlight on a satellite does not guarantee you can see it. Daylight, brightness, clouds, buildings, old orbital data and compass errors all matter. This app predicts directions and doesn't identify objects from camera images.</p>
+<p>Location, motion and video stay on your device. No audio or video is recorded.</p>
+<p><a href="../">Explore the globe</a> · <a href="https://github.com/R0b0tr0ck/orbit-atlas/tree/main/sky">GitHub</a> · <a href="https://celestrak.org/NORAD/elements/">CelesTrak</a> · <a href="licenses.txt">Credits</a></p>
+</dialog>
+<template id="close"><button class="close" aria-label="Close"><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-x"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M18 6 6 18" />
+  <path d="m6 6 12 12" />
+</svg>
+</button></template>
+<template id="icons"><!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-play"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+</svg>
+<!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-pause"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect x="14" y="3" width="5" height="18" rx="1" />
+  <rect x="5" y="3" width="5" height="18" rx="1" />
+</svg>
+<!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-sun"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="4" />
+  <path d="M12 2v2" />
+  <path d="M12 20v2" />
+  <path d="m4.93 4.93 1.41 1.41" />
+  <path d="m17.66 17.66 1.41 1.41" />
+  <path d="M2 12h2" />
+  <path d="M20 12h2" />
+  <path d="m6.34 17.66-1.41 1.41" />
+  <path d="m19.07 4.93-1.41 1.41" />
+</svg>
+<!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-moon"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
+</svg>
+<!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-locate-fixed"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <line x1="2" x2="5" y1="12" y2="12" />
+  <line x1="19" x2="22" y1="12" y2="12" />
+  <line x1="12" x2="12" y1="2" y2="5" />
+  <line x1="12" x2="12" y1="19" y2="22" />
+  <circle cx="12" cy="12" r="7" />
+  <circle cx="12" cy="12" r="3" />
+</svg>
+<!-- @license lucide-static v1.91.0 - ISC -->
+<svg aria-hidden="true"
+  class="lucide lucide-scan-line"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+  <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+  <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+  <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+  <path d="M7 12h10" />
+</svg>
+</template>
+<noscript>Enable JavaScript to explore this satellite pass.</noscript>
+</body></html>
